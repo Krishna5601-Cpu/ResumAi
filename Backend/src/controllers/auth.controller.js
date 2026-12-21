@@ -1,7 +1,30 @@
-const userModel = require("../models/user.model")
-const bcrypt = require("bcryptjs")
-const jwt = require("jsonwebtoken")
-const tokenBlacklistModel = require("../models/blacklist.model")
+const userModel = require("../models/user.model");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const tokenBlacklistModel = require("../models/blacklist.model");
+
+// Cookie settings: JS can't read it, and it's only sent over https in production
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  maxAge: 24 * 60 * 60 * 1000, // 1 day
+};
+
+// Create a JWT and store it in the cookie
+function setAuthCookie(res, user) {
+  const token = jwt.sign(
+    { id: user._id, username: user.username },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" },
+  );
+  res.cookie("token", token, cookieOptions);
+}
+
+// Only send safe user fields to the client
+function publicUser(user) {
+  return { id: user._id, username: user.username, email: user.email };
+}
 
 /**
  * @name registerUserController
@@ -9,53 +32,28 @@ const tokenBlacklistModel = require("../models/blacklist.model")
  * @access Public
  */
 async function registerUserController(req, res) {
-
-  const { username, email, password } = req.body
-
-  if (!username || !email || !password) {
-    return res.status(400).json({
-      message: "Please provide username, email and password"
-    })
-  }
+  const { username, email, password } = req.body;
 
   const isUserAlreadyExists = await userModel.findOne({
-    $or: [{ username }, { email }]
-  })
+    $or: [{ username }, { email }],
+  });
 
   if (isUserAlreadyExists) {
     return res.status(400).json({
-      message: "Account already exists with this email address or username"
-    })
+      message: "Account already exists with this email address or username",
+    });
   }
 
-  const hash = await bcrypt.hash(password, 10)
+  const hash = await bcrypt.hash(password, 10);
+  const user = await userModel.create({ username, email, password: hash });
 
-  const user = await userModel.create({
-    username,
-    email,
-    password: hash
-  })
-
-  const token = jwt.sign(
-    { id: user._id, username: user.username },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  )
-
-  res.cookie("token", token)
-
+  setAuthCookie(res, user);
 
   res.status(201).json({
     message: "User registered successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
-  })
-
+    user: publicUser(user),
+  });
 }
-
 
 /**
  * @name loginUserController
@@ -63,42 +61,24 @@ async function registerUserController(req, res) {
  * @access Public
  */
 async function loginUserController(req, res) {
+  const { email, password } = req.body;
 
-  const { email, password } = req.body
+  const user = await userModel.findOne({ email });
+  const isPasswordValid =
+    user && (await bcrypt.compare(password, user.password));
 
-  const user = await userModel.findOne({ email })
-
-  if (!user) {
-    return res.status(400).json({
-      message: "Invalid email or password"
-    })
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password)
-
+  // Same message for both cases so we don't reveal which emails exist
   if (!isPasswordValid) {
-    return res.status(400).json({
-      message: "Invalid email or password"
-    })
+    return res.status(400).json({ message: "Invalid email or password" });
   }
 
-  const token = jwt.sign(
-    { id: user._id, username: user.username },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  )
+  setAuthCookie(res, user);
 
-  res.cookie("token", token)
   res.status(200).json({
     message: "User loggedIn successfully.",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
-  })
+    user: publicUser(user),
+  });
 }
-
 
 /**
  * @name logoutUserController
@@ -106,17 +86,16 @@ async function loginUserController(req, res) {
  * @access public
  */
 async function logoutUserController(req, res) {
-  const token = req.cookies.token
+  const token = req.cookies.token;
 
   if (token) {
-    await tokenBlacklistModel.create({ token })
+    await tokenBlacklistModel.create({ token });
   }
 
-  res.clearCookie("token")
+  // Options must match the ones used when setting the cookie
+  res.clearCookie("token", { ...cookieOptions, maxAge: undefined });
 
-  res.status(200).json({
-    message: "User logged out successfully"
-  })
+  res.status(200).json({ message: "User logged out successfully" });
 }
 
 /**
@@ -125,27 +104,22 @@ async function logoutUserController(req, res) {
  * @access private
  */
 async function getMeController(req, res) {
+  const user = await userModel.findById(req.user.id);
 
-  const user = await userModel.findById(req.user.id)
-
-
+  // User may have been deleted after the token was issued
+  if (!user) {
+    return res.status(404).json({ message: "User not found." });
+  }
 
   res.status(200).json({
     message: "User details fetched successfully",
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email
-    }
-  })
-
+    user: publicUser(user),
+  });
 }
-
-
 
 module.exports = {
   registerUserController,
   loginUserController,
   logoutUserController,
-  getMeController
-}
+  getMeController,
+};
