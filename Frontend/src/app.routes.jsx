@@ -1,26 +1,33 @@
 import { createBrowserRouter } from "react-router";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
-import Protected from "./features/auth/components/Protected";
+import { Protected, GuestOnly } from "./features/auth/components/RouteGuards";
+import AppShell from "./components/AppShell";
 import Home from "./features/interview/pages/Home";
 import Interview from "./features/interview/pages/Interview";
-
+import NotFound from "./components/NotFound";
 
 export const router = createBrowserRouter([
+  // Login/register: signed-in users get sent to the home page
   {
-    path: "/login",
-    element: <Login />
+    element: <GuestOnly />,
+    children: [
+      { path: "/login", element: <Login /> },
+      { path: "/register", element: <Register /> },
+    ],
   },
+  // Everything else needs a login and shares the header
   {
-    path: "/register",
-    element: <Register />
+    element: <Protected />,
+    children: [
+      {
+        element: <AppShell />,
+        children: [
+          { path: "/", element: <Home /> },
+          { path: "/interview/:interviewId", element: <Interview /> },
+        ],
+      },
+    ],
   },
-  {
-    path: "/",
-    element: <Protected><Home /></Protected>
-  },
-  {
-    path: "/interview/:interviewId",
-    element: <Protected><Interview /></Protected>
-  }
-])
+  { path: "*", element: <NotFound /> },
+]);
