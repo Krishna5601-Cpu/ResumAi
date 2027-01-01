@@ -1,0 +1,357 @@
+// ── Tokens ───────────────────────────────────────────────────────────────────
+// Look: a printed resume being marked up. Paper, ink, red pencil, yellow highlighter.
+:root {
+  --paper: #f3efe6;
+  --paper-2: #e9e3d4;
+  --sheet: #fbf9f3;
+  --ink: #1b1a17;
+  --muted: #6b665a;
+  --rule: #d2cab8;
+  --pencil: #d2361b; // red pencil: accents, errors, low scores
+  --marker: #f5d94e; // highlighter
+  --good: #2c6a4c;
+  --amber: #a36a00;
+
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+// ── Base ─────────────────────────────────────────────────────────────────────
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+h1 em {
+  font-style: italic;
+  font-weight: 400;
+  background: linear-gradient(
+    transparent 62%,
+    var(--marker) 62% 92%,
+    transparent 92%
+  );
+}
+a {
+  color: inherit;
+}
+ul,
+ol {
+  list-style: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+.muted {
+  color: var(--muted);
+}
+.eyebrow {
+  font: 500 0.75rem/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--pencil);
+  margin-bottom: 0.75rem;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.wordmark {
+  font: 700 1.35rem/1 var(--serif);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+  em {
+    font-style: normal;
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: 0.8em;
+    color: var(--pencil);
+    margin-left: 1px;
+  }
+}
+
+// ── Buttons & form bits ──────────────────────────────────────────────────────
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    background 0.12s;
+
+  &--ink {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 3px 3px 0 var(--pencil);
+  }
+  &--ink:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--pencil);
+  }
+  &--ink:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--pencil);
+  }
+  &--block {
+    width: 100%;
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+    box-shadow: none;
+  }
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0;
+  color: var(--muted);
+  &:hover:not(:disabled) {
+    color: var(--pencil);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  label {
+    font: 500 0.8rem/1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  &__hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  input {
+    background: var(--sheet);
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    padding: 0.7rem 0.85rem;
+    font: inherit;
+  }
+  input:focus {
+    outline: 2px solid var(--marker);
+    outline-offset: 0;
+  }
+}
+
+.form-error {
+  color: var(--pencil);
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-bottom: 0.9rem;
+  &::before {
+    content: "✗ ";
+  }
+}
+
+// ── Splash / empty pages ─────────────────────────────────────────────────────
+.splash {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  .wordmark {
+    font-size: 2rem;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.empty-page {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.25rem;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  h1 {
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+  }
+}
+
+// ── App shell ────────────────────────────────────────────────────────────────
+.shell__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+  border-bottom: 1.5px solid var(--ink);
+}
+.shell__user {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+// ── Auth pages ───────────────────────────────────────────────────────────────
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+
+  &__art {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 2.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    .wordmark em {
+      color: var(--marker);
+    }
+  }
+  &__tagline {
+    font: 600 clamp(1.6rem, 3vw, 2.4rem)/1.15 var(--serif);
+    max-width: 16ch;
+  }
+
+  &__panel {
+    display: grid;
+    place-items: center;
+    padding: 2rem 1.25rem;
+  }
+  &__form {
+    width: 100%;
+    max-width: 380px;
+    h1 {
+      font-size: 2.1rem;
+      margin-bottom: 0.4rem;
+    }
+  }
+  &__sub {
+    color: var(--muted);
+    margin-bottom: 1.75rem;
+  }
+  &__footer {
+    margin-top: 1.5rem;
+    color: var(--muted);
+    a {
+      color: var(--ink);
+      font-weight: 600;
+      text-underline-offset: 3px;
+    }
+  }
+}
+
+// The decorative "marked-up resume" on the auth art panel
+.markup {
+  background: var(--sheet);
+  color: var(--ink);
+  padding: 1.6rem 1.8rem 1.8rem;
+  border-radius: 2px;
+  max-width: 460px;
+  transform: rotate(-1.2deg);
+  box-shadow: 8px 8px 0 rgba(245, 217, 78, 0.9);
+  font-size: 0.95rem;
+  &__role {
+    font: 500 0.75rem/1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  &__line {
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  s {
+    text-decoration-color: var(--pencil);
+    text-decoration-thickness: 2px;
+  }
+  mark {
+    background: var(--marker);
+    padding: 0 2px;
+  }
+  .note {
+    font: 500 0.78rem/1 var(--mono);
+    color: var(--pencil);
+    white-space: nowrap;
+  }
+  &__line--ask {
+    margin: 1.3rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--rule);
+    font-family: var(--serif);
+    font-style: italic;
+  }
+  &__q {
+    font: 600 0.8rem var(--mono);
+    font-style: normal;
+    color: var(--pencil);
+    margin-right: 0.3rem;
+  }
+}
+
+@media (max-width: 820px) {
+  .auth {
+    grid-template-columns: 1fr;
+    &__art {
+      display: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
